@@ -1,5 +1,6 @@
 import problemIndex from "./problem-index.json";
 import olympusIndex from "./olympus-index.json";
+import maplIndex from "./mapl-index.json";
 import {
   deleteStoredBook,
   listStoredBooks,
@@ -9,11 +10,12 @@ import { analyzeGojangeePdf } from "./pdf-indexer.js";
 
 const RENDERER_VERSION = 1;
 const PDF_ANALYZER_VERSION = 3;
-const APP_BUILD = "2026.09.17-olympus";
+const APP_BUILD = "2026.11.27-mapl";
 const CACHE_DB_NAME = "gojangee-render-cache";
 const CACHE_STORE_NAME = "problem-images";
 const DEFAULT_BOOK_ID = "builtin-gojangee";
 const OLYMPUS_BOOK_ID = "builtin-olympus-common-math-2";
+const MAPL_BOOK_ID = "builtin-mapl-synergy-common-math-2";
 const ACTIVE_BOOK_STORAGE_KEY = "instant-mark-active-book";
 const MAX_MEMORY_IMAGES = 12;
 const MAX_RENDERED_PAGES = 2;
@@ -40,7 +42,18 @@ const olympusBook = {
   builtIn: true,
   builtInOrder: 1,
 };
-const builtInBooks = [defaultBook, olympusBook];
+const maplBook = {
+  id: MAPL_BOOK_ID,
+  title: "마플시너지 공통수학 2",
+  fileName: "mapl_synergy_common_math_2.pdf",
+  pageCount: maplIndex.source.page_count,
+  sha256: maplIndex.source.sha256,
+  blob: null,
+  index: maplIndex,
+  builtIn: true,
+  builtInOrder: 2,
+};
+const builtInBooks = [defaultBook, olympusBook, maplBook];
 const books = new Map(builtInBooks.map((book) => [book.id, book]));
 
 const elements = {
@@ -119,8 +132,20 @@ let pdfLibraryPromise = null;
 let pdfDocumentState = { bookId: null, promise: null };
 let cacheDatabasePromise = null;
 
+const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
+
 function isCoarsePointer() {
-  return window.matchMedia("(pointer: coarse)").matches;
+  return coarsePointerQuery.matches;
+}
+
+function applyTouchInputMode() {
+  // On touch devices the app keypad replaces the system keyboard.
+  const useAppKeypad = isCoarsePointer();
+  elements.input.readOnly = useAppKeypad;
+  elements.input.inputMode = useAppKeypad ? "none" : "numeric";
+  if (!useAppKeypad) {
+    setKeypadOpen(false);
+  }
 }
 
 function openUtilityPanel(panel) {
@@ -186,6 +211,21 @@ function getBookIndex(book = activeBook) {
     ...section,
     section_id: section.id,
   };
+}
+
+function getMaxDigits(book = activeBook) {
+  const last = book?.index?.range?.last || 0;
+  return Math.max(3, String(last).length);
+}
+
+function findGlobalSection(problemNumber, book = activeBook) {
+  return (
+    book?.index?.sections?.find(
+      (section) =>
+        section.numbering === "global" &&
+        section.problems?.[String(problemNumber)],
+    ) || null
+  );
 }
 
 function createRadioChip({ name, value, label, checked = false }) {
@@ -333,8 +373,10 @@ function activateBook(book, { persist = true } = {}) {
   const rootIndex = book.index;
   elements.answerImage.classList.toggle(
     "is-compact-answer",
-    Boolean(rootIndex?.sections?.length),
+    Boolean(rootIndex?.sections?.length) &&
+      rootIndex?.compact_answer !== false,
   );
+  elements.input.maxLength = getMaxDigits(book);
   activeSectionId =
     book.activeSectionId || rootIndex?.default_section_id || null;
   setSectionSelectorOpen(false);
@@ -979,7 +1021,7 @@ function setMessage(message = "") {
 function syncInputState() {
   elements.input.value = elements.input.value
     .replace(/[^\d]/g, "")
-    .slice(0, 3);
+    .slice(0, getMaxDigits());
   updateStepButtons();
   if (elements.formMessage.textContent) {
     setMessage();
@@ -988,7 +1030,7 @@ function syncInputState() {
 
 function appendDigit(digit) {
   const currentValue = elements.input.value;
-  if (currentValue.length >= 3) {
+  if (currentValue.length >= getMaxDigits()) {
     return;
   }
 
@@ -1673,10 +1715,15 @@ function validateInput(value) {
   }
 
   const problemNumber = Number(normalized);
-  if (
-    !Number.isSafeInteger(problemNumber) ||
-    !problems?.[String(problemNumber)]
-  ) {
+  if (!Number.isSafeInteger(problemNumber)) {
+    return { error: "존재하지 않는 문항 번호입니다." };
+  }
+
+  if (!problems?.[String(problemNumber)]) {
+    const globalSection = findGlobalSection(problemNumber);
+    if (globalSection) {
+      return { problemNumber, sectionId: globalSection.id };
+    }
     return { error: "존재하지 않는 문항 번호입니다." };
   }
 
@@ -1703,6 +1750,13 @@ elements.form.addEventListener("submit", (event) => {
 
   if (navigator.storage?.persist) {
     void navigator.storage.persist();
+  }
+  if (result.sectionId) {
+    activateSection(result.sectionId, {
+      problemNumber: result.problemNumber,
+      preserveSolution: true,
+    });
+    return;
   }
   selectProblem(result.problemNumber);
 });
@@ -1742,10 +1796,48 @@ elements.sectionToggle.addEventListener("click", () => {
 
 elements.input.addEventListener("input", syncInputState);
 
-elements.input.addEventListener("focus", () => {
-  if (isCoarsePointer()) {
+function openAppKeypad() {
+  if (isCoarsePointer() && formEnabled) {
     setKeypadOpen(true);
   }
+}
+
+elements.input.addEventListener("focus", openAppKeypad);
+elements.input.addEventListener("click", openAppKeypad);
+
+if (typeof coarsePointerQuery.addEventListener === "function") {
+  coarsePointerQuery.addEventListener("change", applyTouchInputMode);
+} else if (typeof coarsePointerQuery.addListener === "function") {
+  coarsePointerQuery.addListener(applyTouchInputMode);
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+    return;
+  }
+  if (
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    !formEnabled ||
+    elements.form.hidden
+  ) {
+    return;
+  }
+
+  // Leave arrow keys alone where they already mean something else.
+  const target = event.target;
+  if (
+    target instanceof Element &&
+    target !== elements.input &&
+    target.closest("input, select, textarea, [contenteditable]")
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+  stepProblem(event.key === "ArrowRight" ? 1 : -1);
 });
 
 elements.input.addEventListener("keydown", (event) => {
@@ -1842,4 +1934,5 @@ window.addEventListener("beforeunload", () => {
   releaseObjectUrl("solution");
 });
 
+applyTouchInputMode();
 void initializeBookLibrary();

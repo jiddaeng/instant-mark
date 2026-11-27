@@ -4,8 +4,8 @@
   --paper: #f6f6f3;
   --surface: #ffffff;
   --line: #d9ddda;
-  --green: #087a59;
-  --green-dark: #056246;
+  --blue: #4a63c9;
+  --blue-dark: #1040b9;
   --error: #c44539;
   --content-width: 720px;
 }
@@ -82,7 +82,7 @@ button {
 
 .utility-panel > summary:hover,
 .utility-panel[open] > summary {
-  color: var(--green);
+  color: var(--blue);
   background: var(--surface);
   border-color: var(--line);
 }
@@ -128,7 +128,7 @@ button {
 }
 
 #book-select:focus {
-  border-color: var(--green);
+  border-color: var(--blue);
   outline: 3px solid rgba(8, 122, 89, 0.1);
 }
 
@@ -151,8 +151,8 @@ button {
 
 .book-add-button:hover,
 .book-add-button:active {
-  color: var(--green);
-  border-color: var(--green);
+  color: var(--blue);
+  border-color: var(--blue);
 }
 
 .book-meta {
@@ -183,7 +183,7 @@ button {
 
 .book-actions button {
   padding: 0;
-  color: var(--green);
+  color: var(--blue);
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -200,7 +200,7 @@ button {
 }
 
 #connection-log-status.is-working {
-  color: var(--green);
+  color: var(--blue);
 }
 
 #connection-log-status.is-error {
@@ -234,7 +234,7 @@ button {
 }
 
 #connection-log-list li[data-level="success"] {
-  color: var(--green-dark);
+  color: var(--blue-dark);
 }
 
 #connection-log-list li[data-level="error"] {
@@ -282,7 +282,7 @@ main {
   padding: 0 12px;
   align-items: center;
   gap: 5px;
-  color: var(--green);
+  color: var(--blue);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -372,8 +372,8 @@ main {
 
 .radio-chip input:checked + span {
   color: #fff;
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--blue);
+  border-color: var(--blue);
 }
 
 .radio-chip input:focus-visible + span {
@@ -402,7 +402,7 @@ main {
 
 .keypad-toggle {
   padding: 0;
-  color: var(--green);
+  color: var(--blue);
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -435,7 +435,7 @@ main {
 }
 
 .number-control:focus-within {
-  border-color: var(--green);
+  border-color: var(--blue);
   box-shadow: 0 0 0 3px rgba(8, 122, 89, 0.1);
 }
 
@@ -458,7 +458,7 @@ main {
 }
 
 .step-button:hover:not(:disabled) {
-  color: var(--green);
+  color: var(--blue);
   background: #f1f6f3;
 }
 
@@ -492,7 +492,7 @@ main {
   height: 68px;
   padding: 0 18px;
   color: #fff;
-  background: var(--green);
+  background: var(--blue);
   border: 0;
   border-radius: 14px;
   cursor: pointer;
@@ -502,7 +502,7 @@ main {
 }
 
 .submit-button:hover:not(:disabled) {
-  background: var(--green-dark);
+  background: var(--blue-dark);
 }
 
 .submit-button:disabled {
@@ -542,7 +542,7 @@ main {
 
 .keypad-key:hover:not(:disabled),
 .keypad-key:active:not(:disabled) {
-  color: var(--green);
+  color: var(--blue);
   background: #f1f6f3;
   border-color: #b8cdc5;
 }
@@ -608,7 +608,7 @@ main {
 .image-loader span {
   width: 6px;
   height: 6px;
-  background: var(--green);
+  background: var(--blue);
   border-radius: 50%;
   animation: loader 800ms infinite ease-in-out;
 }
@@ -653,8 +653,8 @@ main {
 }
 
 .solution-toggle:hover {
-  color: var(--green);
-  border-color: var(--green);
+  color: var(--blue);
+  border-color: var(--blue);
 }
 
 .chevron {
